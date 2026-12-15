@@ -1,54 +1,55 @@
 name: ShakeRec APK Builder
 
 on:
-push:
-branches:
-- main
-- master
-pull_request:
-workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+  workflow_dispatch:
 
 permissions:
-contents: read
+  contents: read
 
 jobs:
-build:
-name: Build ShakeRec APK
-runs-on: ubuntu-latest
+  build:
+    name: Build ShakeRec APK
+    runs-on: ubuntu-latest
 
-steps:
-  - name: Checkout source code
-    uses: actions/checkout@v4
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
 
-  - name: Install Java 17
-    uses: actions/setup-java@v4
-    with:
-      distribution: temurin
-      java-version: "17"
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
 
-  - name: Configure Android SDK
-    run: |
-      yes | sdkmanager --licenses
-      sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+      - name: Set up Android SDK
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
-  - name: Set up Gradle
-    uses: gradle/actions/setup-gradle@v4
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
 
-  - name: Grant Gradle permission
-    run: chmod +x gradlew
+      - name: Grant Gradle permission
+        run: chmod +x gradlew
 
-  - name: Build Debug APK
-    run: ./gradlew --no-daemon assembleDebug
+      - name: Build Debug APK
+        run: ./gradlew --no-daemon assembleDebug
 
-  - name: Build Release APK
-    run: ./gradlew --no-daemon assembleRelease
+      - name: Build Release APK
+        run: ./gradlew --no-daemon assembleRelease
 
-  - name: Upload APK files
-    uses: actions/upload-artifact@v4
-    with:
-      name: ShakeRec-APK
-      path: |
-        app/build/outputs/apk/debug/*.apk
-        app/build/outputs/apk/release/*.apk
-      if-no-files-found: error
-      retention-days: 14
+      - name: Upload APK files
+        uses: actions/upload-artifact@v4
+        with:
+          name: ShakeRec-APK
+          path: |
+            app/build/outputs/apk/debug/*.apk
+            app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 14
+          
