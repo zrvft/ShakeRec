@@ -2,7 +2,9 @@ name: ShakeRec APK Builder
 
 on:
   push:
-    branches: [main, master]
+    branches:
+      - main
+      - master
   pull_request:
   workflow_dispatch:
 
@@ -11,28 +13,55 @@ permissions:
 
 jobs:
   build:
+    name: Build ShakeRec APK
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: android-actions/setup-android@v4
-        with:
-          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
-          accept-android-sdk-licenses: true
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
-      - name: Verify project files
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Extract Android project from repository ZIP
+        run: |
+          test -f ShakeRec.zip
+          unzip -o ShakeRec.zip -x '.github/*' -d .
+
+      - name: Verify Android project
         run: |
           test -f settings.gradle.kts
           test -f build.gradle.kts
           test -f app/build.gradle.kts
-      - name: Build APKs
-        run: gradle --no-daemon --stacktrace assembleDebug assembleRelease
-      - uses: actions/upload-artifact@v4
+          test -f gradlew
+          test -f gradle/wrapper/gradle-wrapper.jar
+          test -f gradle/wrapper/gradle-wrapper.properties
+          echo "ShakeRec project files found."
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: |
+            platform-tools
+            platforms;android-35
+            build-tools;35.0.0
+
+      - name: Accept Android SDK licenses
+        run: yes | sdkmanager --licenses
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build Debug and Release APKs
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon --stacktrace assembleDebug assembleRelease
+
+      - name: Upload APK files
+        uses: actions/upload-artifact@v4
         with:
           name: ShakeRec-APK
           path: |
