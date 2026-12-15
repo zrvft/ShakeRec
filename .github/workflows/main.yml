@@ -1,3 +1,4 @@
+
 name: ShakeRec APK Builder
 
 on:
@@ -20,12 +21,12 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Extract Android project from repository ZIP
+      - name: Extract ShakeRec Android project
         run: |
           test -f ShakeRec.zip
           unzip -o ShakeRec.zip -x '.github/*' -d .
 
-      - name: Verify Android project
+      - name: Verify Android project and Gradle wrapper
         run: |
           test -f settings.gradle.kts
           test -f build.gradle.kts
@@ -33,7 +34,7 @@ jobs:
           test -f gradlew
           test -f gradle/wrapper/gradle-wrapper.jar
           test -f gradle/wrapper/gradle-wrapper.properties
-          echo "ShakeRec project files found."
+          echo "Project files and Gradle wrapper are present."
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
@@ -43,21 +44,17 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
-        with:
-          packages: |
-            platform-tools
-            platforms;android-35
-            build-tools;35.0.0
 
-      - name: Accept Android SDK licenses
-        run: yes | sdkmanager --licenses
+      - name: Install project Android SDK packages
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Set up Gradle
+      - name: Set up Gradle caching
         uses: gradle/actions/setup-gradle@v4
 
       - name: Build Debug and Release APKs
         run: |
-          chmod +x gradlew
+          chmod +x ./gradlew
           ./gradlew --no-daemon --stacktrace assembleDebug assembleRelease
 
       - name: Upload APK files
