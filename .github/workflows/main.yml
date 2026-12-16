@@ -1,5 +1,5 @@
 
-name: ShakeRec APK Builder
+name: Build ShakeStudio APK
 
 on:
   push:
@@ -14,29 +14,35 @@ permissions:
 
 jobs:
   build:
-    name: Build ShakeRec APK
+    name: Build ShakeStudio APK
     runs-on: ubuntu-latest
 
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Extract ShakeRec Android project
+      - name: Extract ShakeStudio project
+        shell: bash
         run: |
-          test -f ShakeRec.zip
-          unzip -o ShakeRec.zip -x '.github/*' -d .
+          set -euo pipefail
+          test -f ShakeStudio.zip
+          unzip -o ShakeStudio.zip -x '.github/*' -d .
+          echo "Extracted ShakeStudio.zip"
 
-      - name: Verify Android project and Gradle wrapper
+      - name: Verify Android project files
+        shell: bash
         run: |
+          set -euo pipefail
           test -f settings.gradle.kts
           test -f build.gradle.kts
           test -f app/build.gradle.kts
           test -f gradlew
           test -f gradle/wrapper/gradle-wrapper.jar
           test -f gradle/wrapper/gradle-wrapper.properties
-          echo "Project files and Gradle wrapper are present."
+          grep -q 'compileSdk = 35' app/build.gradle.kts
+          echo "Android project and Gradle wrapper verified."
 
-      - name: Set up Java 17
+      - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -45,22 +51,26 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
 
-      - name: Install project Android SDK packages
+      - name: Install Android SDK 35
+        shell: bash
         run: |
+          set -euo pipefail
           sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
       - name: Set up Gradle caching
         uses: gradle/actions/setup-gradle@v4
 
       - name: Build Debug and Release APKs
+        shell: bash
         run: |
+          set -euo pipefail
           chmod +x ./gradlew
           ./gradlew --no-daemon --stacktrace assembleDebug assembleRelease
 
-      - name: Upload APK files
+      - name: Upload ShakeStudio APKs
         uses: actions/upload-artifact@v4
         with:
-          name: ShakeRec-APK
+          name: ShakeStudio-APK
           path: |
             app/build/outputs/apk/debug/*.apk
             app/build/outputs/apk/release/*.apk
